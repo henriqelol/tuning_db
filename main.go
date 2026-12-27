@@ -1,16 +1,28 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
-	"tuning_db/handle"
+	"os"
+	"time"
+
+	"github.com/henriqelol/tunning_db/api"
 )
 
 func main() {
-	r := http.NewServeMux()
-	r.HandleFunc("/tuning", handle.HandleRequest)
+	addr := ":8080"
+	if port := os.Getenv("PORT"); port != "" {
+		addr = ":" + port
+	}
 
-	fmt.Println("Listening on :8080")
-	log.Fatal(http.ListenAndServe(":8080", r))
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           api.NewRouter(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+	}
+
+	log.Printf("tunning_db ouvindo em %s", addr)
+	log.Fatal(srv.ListenAndServe())
 }
