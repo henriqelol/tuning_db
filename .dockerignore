@@ -1,0 +1,4 @@
+.git
+*.cnf
+README.md
+ansible/

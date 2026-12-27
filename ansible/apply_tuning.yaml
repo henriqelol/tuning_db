@@ -1,0 +1,32 @@
+# Aplica um .cnf gerado pela API em servidores MySQL.
+#
+#   curl -s -X POST "http://localhost:8080/tune?format=cnf" \
+#        -d '{"memory_gb": 8, "vcpus": 4}' -o tuning_db.cnf
+#   ansible-playbook -i "db1.exemplo.com," ansible/apply_tuning.yaml \
+#        -e cnf_file=$PWD/tuning_db.cnf -e remote_user=ubuntu
+#
+# O serviço só é reiniciado se o arquivo mudar.
+- name: Aplicar tuning do MySQL
+  hosts: all
+  remote_user: "{{ remote_user | default('root') }}"
+  gather_facts: false
+  become: true
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+    mysql_service: "{{ service_name | default('mysql') }}"
+  tasks:
+    - name: Copiar o arquivo de tuning
+      ansible.builtin.copy:
+        src: "{{ cnf_file }}"
+        dest: /etc/mysql/conf.d/tuning_db.cnf
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      notify: Reiniciar o MySQL
+
+  handlers:
+    - name: Reiniciar o MySQL
+      ansible.builtin.systemd:
+        name: "{{ mysql_service }}"
+        state: restarted
