@@ -1,4 +1,4 @@
-// Package api expõe o cálculo de tuning via HTTP.
+// Package api exposes the tuning calculation over HTTP.
 package api
 
 import (
@@ -13,7 +13,7 @@ import (
 
 const maxBodyBytes = 1 << 20
 
-// NewRouter registra as rotas da API.
+// NewRouter registers the API routes.
 func NewRouter() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /tune", handleTune)
@@ -35,9 +35,9 @@ func handleTune(w http.ResponseWriter, r *http.Request) {
 	var in tuning.Input
 	if err := dec.Decode(&in); err != nil {
 		if errors.Is(err, io.EOF) {
-			err = errors.New("corpo vazio: envie memory_gb e vcpus")
+			err = errors.New("empty body: send memory_gb and vcpus")
 		}
-		writeError(w, http.StatusBadRequest, "JSON inválido: "+err.Error())
+		writeError(w, http.StatusBadRequest, "invalid JSON: "+err.Error())
 		return
 	}
 	if err := in.Normalize(); err != nil {
@@ -56,7 +56,7 @@ func handleTune(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, tuneResponse{Input: in, Params: params})
 }
 
-// wantsCNF devolve true para ?format=cnf ou Accept: text/plain.
+// wantsCNF reports whether the client asked for ?format=cnf or Accept: text/plain.
 func wantsCNF(r *http.Request) bool {
 	if f := r.URL.Query().Get("format"); f != "" {
 		return strings.EqualFold(f, "cnf")
