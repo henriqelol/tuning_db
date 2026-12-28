@@ -1,3 +1,3 @@
-module github.com/henriqelol/tunning_db
+module github.com/henriqelol/tuning_db
 
 go 1.22

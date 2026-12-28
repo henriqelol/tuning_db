@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/henriqelol/tunning_db/api"
+	"github.com/henriqelol/tuning_db/api"
 )
 
 func main() {
@@ -23,6 +23,6 @@ func main() {
 		WriteTimeout:      10 * time.Second,
 	}
 
-	log.Printf("tunning_db listening on %s", addr)
+	log.Printf("tuning_db listening on %s", addr)
 	log.Fatal(srv.ListenAndServe())
 }

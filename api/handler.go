@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/henriqelol/tunning_db/tuning"
+	"github.com/henriqelol/tuning_db/tuning"
 )
 
 const maxBodyBytes = 1 << 20
