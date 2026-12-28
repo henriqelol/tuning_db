@@ -1,5 +1,5 @@
-// Package tuning calcula parâmetros de configuração do MySQL a partir do
-// tamanho da máquina (memória e vCPUs).
+// Package tuning computes MySQL configuration parameters from the machine size
+// (memory and vCPUs).
 package tuning
 
 import (
@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Input descreve a máquina onde o MySQL vai rodar.
+// Input describes the machine MySQL will run on.
 type Input struct {
 	MemoryGB  float64 `json:"memory_gb"`
 	VCPUs     int     `json:"vcpus"`
@@ -16,7 +16,7 @@ type Input struct {
 	DBVersion string  `json:"db_version,omitempty"`
 }
 
-// Versões suportadas. A 8.0 é o padrão quando db_version não é informado.
+// SupportedVersions lists the accepted MySQL versions. 8.0 is the default when db_version is omitted.
 var SupportedVersions = []string{"8.0", "8.4"}
 
 const (
@@ -24,10 +24,10 @@ const (
 	maxMemoryGB = 1024
 	maxVCPUs    = 256
 
-	poolChunkMB = 128 // innodb_buffer_pool_size é arredondado para múltiplos deste valor
+	poolChunkMB = 128 // innodb_buffer_pool_size is rounded down to a multiple of this value
 )
 
-// Normalize preenche os valores padrão e valida a entrada.
+// Normalize fills in default values and validates the input.
 func (in *Input) Normalize() error {
 	in.DBType = strings.ToLower(strings.TrimSpace(in.DBType))
 	in.DBVersion = strings.TrimSpace(in.DBVersion)
@@ -40,16 +40,16 @@ func (in *Input) Normalize() error {
 
 	var errs []error
 	if in.DBType != "mysql" {
-		errs = append(errs, fmt.Errorf("db_type %q não suportado: use \"mysql\"", in.DBType))
+		errs = append(errs, fmt.Errorf("unsupported db_type %q: use \"mysql\"", in.DBType))
 	}
 	if !supported(in.DBVersion) {
-		errs = append(errs, fmt.Errorf("db_version %q não suportada: use %s", in.DBVersion, strings.Join(SupportedVersions, " ou ")))
+		errs = append(errs, fmt.Errorf("unsupported db_version %q: use %s", in.DBVersion, strings.Join(SupportedVersions, " or ")))
 	}
 	if in.MemoryGB < minMemoryGB || in.MemoryGB > maxMemoryGB {
-		errs = append(errs, fmt.Errorf("memory_gb deve estar entre %d e %d", minMemoryGB, maxMemoryGB))
+		errs = append(errs, fmt.Errorf("memory_gb must be between %d and %d", minMemoryGB, maxMemoryGB))
 	}
 	if in.VCPUs < 1 || in.VCPUs > maxVCPUs {
-		errs = append(errs, fmt.Errorf("vcpus deve estar entre 1 e %d", maxVCPUs))
+		errs = append(errs, fmt.Errorf("vcpus must be between 1 and %d", maxVCPUs))
 	}
 	return errors.Join(errs...)
 }
@@ -63,7 +63,7 @@ func supported(v string) bool {
 	return false
 }
 
-// Params são os parâmetros recomendados, na ordem em que aparecem no .cnf.
+// Params holds the recommended parameters, in the order they appear in the .cnf file.
 type Params struct {
 	MaxConnections            int    `json:"max_connections"`
 	InnodbBufferPoolSize      string `json:"innodb_buffer_pool_size"`
@@ -88,12 +88,12 @@ type Params struct {
 	PerformanceSchema         string `json:"performance_schema"`
 }
 
-// Calculate devolve os parâmetros para a máquina descrita. A entrada deve ter
-// passado por Normalize.
+// Calculate returns the parameters for the given machine. The input must have
+// been normalized with Normalize.
 func Calculate(in Input) Params {
 	memoryMB := int(in.MemoryGB * 1024)
 
-	// Máquinas pequenas precisam de folga para o SO e as conexões.
+	// Small machines need headroom for the OS and per-connection memory.
 	ratio := 0.7
 	if in.MemoryGB <= 2 {
 		ratio = 0.5
@@ -103,7 +103,7 @@ func Calculate(in Input) Params {
 		poolMB = poolChunkMB
 	}
 
-	// Uma instância por vCPU, com no mínimo 1 GB de buffer pool por instância.
+	// One instance per vCPU, with at least 1 GB of buffer pool per instance.
 	instances := 1
 	if poolMB >= 1024 {
 		instances = min(in.VCPUs, poolMB/1024, 64)
@@ -119,7 +119,7 @@ func Calculate(in Input) Params {
 		InnodbFilePerTable:        "ON",
 		InnodbIOCapacity:          200,
 		InnodbIOCapacityMax:       400,
-		// Mesma fórmula do autosizing do MySQL (8 + max_connections/100, até 100).
+		// Same formula as MySQL's autosizing (8 + max_connections/100, capped at 100).
 		ThreadCacheSize:   min(100, 8+maxConnections/100),
 		TableOpenCache:    2000,
 		ThreadStack:       "256K",
@@ -134,7 +134,7 @@ func Calculate(in Input) Params {
 		LongQueryTime:     10,
 		PerformanceSchema: "ON",
 	}
-	// Na 8.4 o change buffer já vem desativado e a variável está obsoleta.
+	// In 8.4 the change buffer is disabled by default and the variable is deprecated.
 	if in.DBVersion == "8.0" {
 		p.InnodbChangeBuffering = "none"
 	}
@@ -148,12 +148,11 @@ func formatMB(mb int) string {
 	return fmt.Sprintf("%dM", mb)
 }
 
-// CNF gera o conteúdo de um arquivo de configuração pronto para
-// /etc/mysql/conf.d/.
+// CNF renders a configuration file ready for /etc/mysql/conf.d/.
 func (p Params) CNF(in Input) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Gerado pelo tunning_db para MySQL %s, %g GB de RAM e %d vCPU(s)\n", in.DBVersion, in.MemoryGB, in.VCPUs)
-	fmt.Fprintf(&b, "# Referência: https://dev.mysql.com/doc/refman/%s/en/server-system-variables.html\n\n", in.DBVersion)
+	fmt.Fprintf(&b, "# Generated by tunning_db for MySQL %s, %g GB RAM, %d vCPU(s)\n", in.DBVersion, in.MemoryGB, in.VCPUs)
+	fmt.Fprintf(&b, "# Reference: https://dev.mysql.com/doc/refman/%s/en/server-system-variables.html\n\n", in.DBVersion)
 	b.WriteString("[mysqld]\n")
 	line := func(k string, v any) { fmt.Fprintf(&b, "%s = %v\n", k, v) }
 

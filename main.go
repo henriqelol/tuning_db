@@ -23,6 +23,6 @@ func main() {
 		WriteTimeout:      10 * time.Second,
 	}
 
-	log.Printf("tunning_db ouvindo em %s", addr)
+	log.Printf("tunning_db listening on %s", addr)
 	log.Fatal(srv.ListenAndServe())
 }
